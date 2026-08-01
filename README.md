@@ -10,7 +10,7 @@
 
 ## 🔗 라이브 데모
 
-**https://bmhaitai-cyber.github.io/jagabiseo/** ← Pages 활성화 후 이 링크로 접속
+**https://bmhaitai-cyber.github.io/jagabeeseo/** ← Pages 활성화 후 이 링크로 접속
 
 > 데모 계정: 로그인 버튼을 누르면 예시 계정(마케팅 1팀 · 자유시간, 홈런볼)으로 바로 입장됩니다.
 > "계정 만들기"로 팀·담당 브랜드를 직접 설정하는 가입 흐름도 체험할 수 있습니다.
