@@ -1,0 +1,507 @@
+{
+  "schema_version": "1.0",
+  "created_at": "2026-08-01T22:47:00+09:00",
+  "common": {
+    "user_context": {
+      "type": "object",
+      "required": ["user_id", "name", "employee_id", "team", "brands"],
+      "properties": {
+        "user_id": { "type": "string" },
+        "name": { "type": "string" },
+        "employee_id": { "type": "string" },
+        "team": {
+          "type": "string",
+          "enum": ["마케팅 1팀", "마케팅 2팀", "마케팅 3팀", "마케팅 4팀", "마케팅 5팀"]
+        },
+        "brands": {
+          "type": "array",
+          "items": { "type": "string" },
+          "minItems": 1
+        }
+      }
+    },
+    "job_status": {
+      "type": "string",
+      "enum": ["queued", "running", "verifying", "completed", "waiting_user", "failed_retryable", "failed_final"]
+    },
+    "download_file": {
+      "type": "object",
+      "required": ["file_id", "file_name", "file_type", "path", "visible_to_web"],
+      "properties": {
+        "file_id": { "type": "string" },
+        "file_name": { "type": "string" },
+        "file_type": { "type": "string", "enum": ["pdf", "pptx", "xlsx", "csv", "json", "md", "png", "jpg", "zip"] },
+        "path": { "type": "string" },
+        "visible_to_web": { "type": "boolean" }
+      }
+    }
+  },
+  "bots": {
+    "secretary_bot": {
+      "name_ko": "자가비서 비서봇",
+      "input": {
+        "type": "object",
+        "required": ["event_type", "user_context", "payload"],
+        "properties": {
+          "event_type": {
+            "type": "string",
+            "enum": ["schedule_created", "schedule_updated", "schedule_deleted", "web_request", "daily_tick", "manual_retry"]
+          },
+          "user_context": { "$ref": "#/common/user_context" },
+          "payload": { "type": "object" }
+        }
+      },
+      "output": {
+        "type": "object",
+        "required": ["job_id", "status", "routed_jobs"],
+        "properties": {
+          "job_id": { "type": "string" },
+          "status": { "$ref": "#/common/job_status" },
+          "routed_jobs": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["bot", "action", "status"],
+              "properties": {
+                "bot": { "type": "string" },
+                "action": { "type": "string" },
+                "status": { "$ref": "#/common/job_status" },
+                "due_at": { "type": ["string", "null"] }
+              }
+            }
+          }
+        }
+      }
+    },
+    "schedule": {
+      "name_ko": "스케줄 입력",
+      "input": {
+        "type": "object",
+        "required": ["category", "title", "start_date"],
+        "properties": {
+          "category": {
+            "type": "string",
+            "enum": ["prod", "promo", "survey", "bw", "meet", "etc"]
+          },
+          "subcategory": {
+            "type": ["string", "null"],
+            "enum": ["디자인 개발", "수익성 검토", "디자인 확정", "기안 작성", "제품마스터 등록", "BW데이터 이관", "생산", "출하합의 진행", "기타", null]
+          },
+          "title": { "type": "string" },
+          "start_date": { "type": "string", "format": "date" },
+          "end_date": { "type": ["string", "null"], "format": "date" },
+          "memo": { "type": ["string", "null"] },
+          "brand": { "type": ["string", "null"] },
+          "product": { "type": ["string", "null"] }
+        }
+      },
+      "output": {
+        "type": "object",
+        "required": ["schedule_id", "assistant_tasks"],
+        "properties": {
+          "schedule_id": { "type": "string" },
+          "assistant_tasks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["title", "bot", "status"],
+              "properties": {
+                "title": { "type": "string" },
+                "bot": { "type": "string" },
+                "status": { "$ref": "#/common/job_status" },
+                "display_due": { "type": "string" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "trend_bot": {
+      "name_ko": "트렌드봇",
+      "input": {
+        "type": "object",
+        "required": ["report_type", "period", "user_context"],
+        "properties": {
+          "report_type": { "type": "string", "enum": ["daily", "weekly", "monthly", "manual"] },
+          "period": {
+            "type": "object",
+            "required": ["start", "end"],
+            "properties": {
+              "start": { "type": "string", "format": "date-time" },
+              "end": { "type": "string", "format": "date-time" }
+            }
+          },
+          "keywords": {
+            "type": "array",
+            "items": { "type": "string" }
+          },
+          "scope": {
+            "type": "array",
+            "items": { "type": "string", "enum": ["news", "sns", "search", "retail", "official", "youtube", "review"] }
+          },
+          "user_context": { "$ref": "#/common/user_context" }
+        }
+      },
+      "output": {
+        "type": "object",
+        "required": ["archive_record", "insights", "download_files"],
+        "properties": {
+          "archive_record": {
+            "type": "object",
+            "required": ["title", "report_type", "display_file_name"],
+            "properties": {
+              "title": { "type": "string" },
+              "report_type": { "type": "string" },
+              "display_file_name": { "type": "string" }
+            }
+          },
+          "insights": {
+            "type": "array",
+            "items": { "type": "string" }
+          },
+          "download_files": {
+            "type": "array",
+            "items": { "$ref": "#/common/download_file" }
+          }
+        }
+      }
+    },
+    "competitor_monitoring_bot": {
+      "name_ko": "경쟁모니터링봇",
+      "input": {
+        "type": "object",
+        "required": ["competitors", "period_hours", "user_context"],
+        "properties": {
+          "competitors": {
+            "type": "array",
+            "items": { "type": "string" },
+            "default": ["오리온", "롯데웰푸드", "크라운", "농심"]
+          },
+          "period_hours": { "type": "integer", "default": 3 },
+          "focus_brand": { "type": ["string", "null"] },
+          "user_context": { "$ref": "#/common/user_context" }
+        }
+      },
+      "output": {
+        "type": "object",
+        "required": ["scores", "content_links", "strategy"],
+        "properties": {
+          "scores": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["brand", "score", "level"],
+              "properties": {
+                "brand": { "type": "string" },
+                "score": { "type": "integer", "minimum": 0, "maximum": 100 },
+                "level": { "type": "string", "enum": ["긴급", "주의", "관찰"] }
+              }
+            }
+          },
+          "content_links": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["brand", "title", "url", "source_type"],
+              "properties": {
+                "brand": { "type": "string" },
+                "title": { "type": "string" },
+                "url": { "type": "string" },
+                "source_type": { "type": "string", "enum": ["news", "instagram", "youtube", "official", "blog", "review"] }
+              }
+            }
+          },
+          "strategy": {
+            "type": "array",
+            "items": { "type": "string" },
+            "minItems": 3,
+            "maxItems": 3
+          }
+        }
+      }
+    },
+    "planning_bot": {
+      "name_ko": "기획봇",
+      "input": {
+        "type": "object",
+        "required": ["brand", "product_name", "category", "sales_channel", "expected_price", "weight_g", "concept", "analysis_scope", "user_context"],
+        "properties": {
+          "brand": { "type": "string" },
+          "product_name": { "type": "string" },
+          "category": { "type": "string", "enum": ["스낵", "비스켓", "껌", "초코", "캔디", "파이", "기타"] },
+          "sales_channel": { "type": "string", "enum": ["할인점", "편의점", "온라인", "전 채널", "기타"] },
+          "expected_price": {
+            "type": "object",
+            "required": ["type"],
+            "properties": {
+              "type": { "type": "string", "enum": ["1,000원대", "1,500원대", "2,000원대", "3,000원 이상", "미정", "기타"] },
+              "custom_value": { "type": ["string", "null"] }
+            }
+          },
+          "weight_g": { "type": "number" },
+          "concept": { "type": "string" },
+          "analysis_scope": {
+            "type": "array",
+            "items": { "type": "string", "enum": ["뉴스", "SNS", "공식사이트", "블로그카페", "유튜브", "쇼핑몰리뷰", "사내실적", "AI추천", "기타URL"] }
+          },
+          "reference_urls": {
+            "type": "array",
+            "items": { "type": "string" },
+            "maxItems": 3
+          },
+          "user_context": { "$ref": "#/common/user_context" }
+        }
+      },
+      "output": {
+        "type": "object",
+        "required": ["summary", "positioning", "download_files", "sources"],
+        "properties": {
+          "summary": { "type": "array", "items": { "type": "string" } },
+          "positioning": {
+            "type": "object",
+            "properties": {
+              "price_axis": { "type": "string" },
+              "premium_axis": { "type": "string" },
+              "recommended_position": { "type": "string" }
+            }
+          },
+          "download_files": { "type": "array", "items": { "$ref": "#/common/download_file" } },
+          "sources": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    },
+    "document_bot": {
+      "name_ko": "문서봇",
+      "input": {
+        "oneOf": [
+          {
+            "type": "object",
+            "required": ["document_type", "brand", "product_name", "production_date", "target", "specs", "sales_channels", "usp", "package_image_file"],
+            "properties": {
+              "document_type": { "const": "new_product_intro" },
+              "brand": { "type": "string" },
+              "product_name": { "type": "string" },
+              "production_date": { "type": "string", "format": "date" },
+              "target": { "type": "string" },
+              "specs": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": ["price", "weight"],
+                  "properties": {
+                    "price": { "type": "string" },
+                    "weight": { "type": "string" }
+                  }
+                }
+              },
+              "sales_channels": { "type": "array", "items": { "type": "string" } },
+              "usp": { "type": "string" },
+              "package_image_file": { "type": "string" },
+              "output_format": { "type": "array", "items": { "type": "string", "enum": ["pptx", "pdf"] } }
+            }
+          },
+          {
+            "type": "object",
+            "required": ["document_type", "brand", "product_name", "period", "budget", "goal"],
+            "properties": {
+              "document_type": { "const": "marketing_plan" },
+              "brand": { "type": "string" },
+              "product_name": { "type": "string" },
+              "period": { "type": "string" },
+              "budget": { "type": "string" },
+              "goal": { "type": "string" },
+              "output_format": { "type": "array", "items": { "type": "string", "enum": ["xlsx", "pdf"] } }
+            }
+          },
+          {
+            "type": "object",
+            "required": ["document_type", "brand", "product_name", "proposal_type", "specs", "design_file", "free_request"],
+            "properties": {
+              "document_type": { "const": "promotion_proposal" },
+              "brand": { "type": "string" },
+              "product_name": { "type": "string" },
+              "proposal_type": { "type": "string" },
+              "specs": { "type": "array", "items": { "type": "string" } },
+              "design_file": { "type": "string" },
+              "free_request": { "type": "string" },
+              "output_format": { "type": "array", "items": { "type": "string", "enum": ["pptx", "pdf"] } }
+            }
+          }
+        ]
+      },
+      "output": {
+        "type": "object",
+        "required": ["estimated_minutes", "download_files"],
+        "properties": {
+          "estimated_minutes": { "type": "integer" },
+          "download_files": { "type": "array", "items": { "$ref": "#/common/download_file" } },
+          "qa_summary": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    },
+    "bw_review_bot": {
+      "name_ko": "BW검토봇",
+      "input": {
+        "type": "object",
+        "required": ["notice_file", "package_image_file", "user_context"],
+        "properties": {
+          "notice_file": { "type": "string" },
+          "package_image_file": { "type": "string" },
+          "product_name": { "type": ["string", "null"] },
+          "user_context": { "$ref": "#/common/user_context" }
+        }
+      },
+      "output": {
+        "type": "object",
+        "required": ["final_status", "review_items", "human_confirmation_required"],
+        "properties": {
+          "final_status": { "type": "string", "enum": ["PASS", "FAIL", "REVIEW_REQUIRED"] },
+          "review_items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["item", "status", "detail"],
+              "properties": {
+                "item": { "type": "string", "enum": ["제품명", "중량", "알레르기", "영양성분", "유통기한", "원재료"] },
+                "status": { "type": "string", "enum": ["PASS", "FAIL", "REVIEW_REQUIRED"] },
+                "detail": { "type": "string" }
+              }
+            }
+          },
+          "correction_request": { "type": "string" },
+          "human_confirmation_required": { "type": "boolean", "const": true }
+        }
+      }
+    },
+    "performance_bot": {
+      "name_ko": "실적봇",
+      "input": {
+        "type": "object",
+        "required": ["target_scope", "data_source", "base", "comparison", "month", "user_context"],
+        "properties": {
+          "target_scope": { "type": "string", "enum": ["brand", "team_total"] },
+          "brands": { "type": "array", "items": { "type": "string" } },
+          "data_source": { "type": "string", "enum": ["nielsen", "ifrs", "integrated"] },
+          "base": { "type": "string", "enum": ["MAT", "당월", "분기누적", "YTD", "연간전망"] },
+          "comparison": { "type": "string", "enum": ["전년동월", "전월당월", "사업계획대비", "전년MAT"] },
+          "month": { "type": "string", "pattern": "^20[0-9]{2}\\.[0-9]{2}$" },
+          "user_context": { "$ref": "#/common/user_context" }
+        }
+      },
+      "output": {
+        "type": "object",
+        "required": ["kpis", "tables", "insights"],
+        "properties": {
+          "kpis": { "type": "array", "items": { "type": "object" } },
+          "tables": { "type": "array", "items": { "type": "object" } },
+          "insights": { "type": "array", "items": { "type": "string" } },
+          "download_files": { "type": "array", "items": { "$ref": "#/common/download_file" } }
+        }
+      }
+    },
+    "briefing_bot": {
+      "name_ko": "브리핑봇",
+      "input": {
+        "type": "object",
+        "required": ["briefing_type", "date", "user_context"],
+        "properties": {
+          "briefing_type": { "type": "string", "enum": ["daily", "weekly"] },
+          "date": { "type": "string", "format": "date" },
+          "user_context": { "$ref": "#/common/user_context" }
+        }
+      },
+      "output": {
+        "type": "object",
+        "required": ["schedule_section", "trend_summary", "competitor_summary", "performance_summary", "action_items"],
+        "properties": {
+          "schedule_section": { "type": "array", "items": { "type": "object" } },
+          "trend_summary": { "type": "array", "items": { "type": "string" } },
+          "competitor_summary": { "type": "array", "items": { "type": "string" } },
+          "performance_summary": { "type": "array", "items": { "type": "string" } },
+          "action_items": { "type": "array", "items": { "type": "object" } }
+        }
+      }
+    },
+    "price_monitoring_bot": {
+      "name_ko": "가격모니터링봇",
+      "input": {
+        "type": "object",
+        "required": ["brand", "product_name", "channels", "period_hours", "user_context"],
+        "properties": {
+          "brand": { "type": "string" },
+          "product_name": { "type": "string" },
+          "channels": {
+            "type": "array",
+            "items": { "type": "string", "enum": ["쿠팡", "네이버쇼핑", "G마켓", "11번가", "이마트몰", "기타"] }
+          },
+          "period_hours": { "type": "integer", "default": 3 },
+          "alert_threshold_percent": { "type": "number", "default": 7 },
+          "user_context": { "$ref": "#/common/user_context" }
+        }
+      },
+      "output": {
+        "type": "object",
+        "required": ["price_table", "alerts", "response_guide"],
+        "properties": {
+          "price_table": { "type": "array", "items": { "type": "object" } },
+          "alerts": { "type": "array", "items": { "type": "object" } },
+          "response_guide": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    },
+    "instagram_bot": {
+      "name_ko": "인스타봇",
+      "account_scope": "자가비서 인스타그램 계정",
+      "input": {
+        "type": "object",
+        "required": ["brand", "product_name", "budget", "category", "user_context"],
+        "properties": {
+          "brand": { "type": "string" },
+          "product_name": { "type": "string" },
+          "budget": { "type": "string" },
+          "category": { "type": "string" },
+          "goal": { "type": ["string", "null"] },
+          "instagram_account": {
+            "type": "object",
+            "required": ["account_type", "login_state"],
+            "properties": {
+              "account_type": { "type": "string", "const": "jagabiseo" },
+              "login_state": { "type": "string", "enum": ["logged_in", "login_required", "unknown"] }
+            }
+          },
+          "user_context": { "$ref": "#/common/user_context" }
+        }
+      },
+      "output": {
+        "type": "object",
+        "required": ["recommendations", "estimated_roi", "workflow_status"],
+        "properties": {
+          "recommendations": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["name", "fit_score", "followers", "expected_cost", "reason"],
+              "properties": {
+                "name": { "type": "string" },
+                "fit_score": { "type": "integer", "minimum": 0, "maximum": 100 },
+                "followers": { "type": "integer" },
+                "expected_cost": { "type": "string" },
+                "reason": { "type": "string" },
+                "dm_draft": { "type": "string" }
+              }
+            }
+          },
+          "estimated_roi": { "type": "number" },
+          "workflow_status": { "type": "string", "enum": ["추천", "DM초안", "승인대기", "발송완료", "회신대기", "계약진행", "성과분석"] },
+          "approval_required_actions": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": ["dm_send", "comment_post", "follow", "post_upload", "contract_message"]
+            }
+          }
+        }
+      }
+    }
+  }
+}
